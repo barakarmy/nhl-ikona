@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NHL stats</title>
+  <meta name="theme-color" content="#0b1220">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="NHL stats">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #0b1220;
+           color: #e6ebf2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .k { width: 100%; max-width: 420px; padding: 32px 22px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
+    .k > img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    h1 { font-size: 1.6rem; margin: 18px 0 6px; }
+    p { margin: 0; color: #aab6c8; line-height: 1.5; }
+    .s { margin: 22px 0 0; padding: 20px; border: 1px solid rgba(148,163,184,.22); border-radius: 18px; background: rgba(148,163,184,.07); text-align: left; }
+    .s h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; counter-reset: n; }
+    li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center; line-height: 1.45; counter-increment: n; }
+    li::before { content: counter(n); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #22d3ee; color: #04122b; font-weight: 800; font-size: .85rem; }
+    li svg { width: 1.25em; height: 1.25em; margin: 0 2px; vertical-align: -.27em; fill: none; stroke: #22d3ee; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .poga { display: block; width: 100%; margin-top: 14px; padding: 15px 22px; border-radius: 14px; border: 1px solid rgba(34,211,238,.45); background: none; color: #22d3ee; text-align: center;
+            text-decoration: none; font: 700 1rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+    .poga.g { background: #22d3ee; border-color: #22d3ee; color: #04122b; }
+    .maza { margin-top: 16px; font-size: .85rem; }
+    [hidden] { display: none !important; }
+    /* atverot no ikonas: lietotne visā ekrānā (bez Chrome joslas ar adresi un X) */
+    body.lietotne { display: block; padding: env(safe-area-inset-top) 0 0 0; }
+    #app { position: fixed; inset: env(safe-area-inset-top) 0 0 0; width: 100%; height: calc(100% - env(safe-area-inset-top)); border: 0; background: #0b1220; }
+  </style>
+</head>
+<body>
+  <div class="k">
+    <img src="icon-192.png" alt="">
+    <h1>NHL stats</h1>
+    <p>Put it on your home screen and open it like any other app.</p>
+    <button class="poga g" id="instalet" type="button" hidden>Install app</button>
+    <section class="s" id="ios">
+      <h2>iPhone and iPad</h2>
+      <ol>
+        <li><span>Tap Share <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 6.500L12 3l4 3.500M7 10H5.500v10.500h13V10H17"/></svg>. If you do not see it, tap <b>⋯</b> first.</span></li>
+        <li><span>Tap <b>Add to Home Screen</b>.</span></li>
+        <li><span>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</span></li>
+      </ol>
+    </section>
+    <section class="s" id="android">
+      <h2>Android</h2>
+      <ol>
+        <li><span>Tap <b>⋮</b> at the top right.</span></li>
+        <li><span>Tap <b>Add to Home screen</b> (or <b>Install and create shortcut</b>).</span></li>
+        <li><span>Tap <b>Install</b>.</span></li>
+      </ol>
+    </section>
+    <a class="poga" href="https://nhl-stats-lv.streamlit.app/">Open in the browser</a>
+    <p class="maza">No such option? Open this page in Safari on an iPhone, or in Chrome on Android.</p>
+  </div>
+  <script>
+    // Atverot no sākuma ekrāna ikonas (start_url ar ?no=ikona vai instalētā lietotne), uzreiz pāriet uz lietotni.
+    var APP = "https://nhl-stats-lv.streamlit.app";
+    var noIkonas = location.search.indexOf("no=ikona") >= 0 || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+    // Lapas adrese lietotnē (piem. /fantasy vai /team?id=CAR) – tikai relatīva, bez citas vietnes
+    var DERIGA = /^\/[A-Za-z0-9_\-\/]*(\?[A-Za-z0-9_\-=&%.+]*)?$/;
+    var SKATI = { tablet: "width=1024, viewport-fit=cover", desktop: "width=1440, viewport-fit=cover" };
+    function skats(v) {                    // Settings → Layout (Phone / Tablet / Desktop): lapas platums ikonas lietotnē
+      var m = document.querySelector('meta[name="viewport"]');
+      if (m) m.setAttribute("content", SKATI[v] || "width=device-width, initial-scale=1, viewport-fit=cover");
+      try { localStorage.setItem("nhl_skats", v); } catch (e) {}
+    }
+    if (noIkonas) {
+      // Lietotne tiek parādīta šīs lapas iekšienē (Streamlit oficiālais iegulšanas režīms ?embed=true), tāpēc instalētajā
+      // lietotnē augšā nav joslas ar citas vietnes adresi un X. Pieteikšanās šeit tiek atcerēta atsevišķi no parastā pārlūka.
+      var sp = new URLSearchParams(location.search);
+      var p = sp.get("p") || "/";
+      if (!DERIGA.test(p)) p = "/";
+      try { skats(localStorage.getItem("nhl_skats") || "auto"); } catch (e) {}
+      document.body.className = "lietotne";
+      document.body.innerHTML = "";
+      var f = document.createElement("iframe");
+      f.id = "app"; f.title = "NHL stats";
+      f.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
+      f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      f.src = APP + "/~/+" + p + (p.indexOf("?") >= 0 ? "&" : "?") + "embed=true";
+      document.body.appendChild(f);
+      // Lietotne ziņo, kurā lapā tu esi → tā tiek ierakstīta šīs lapas adresē (?p=…), un atsvaidzinot atveras tā pati lapa
+      window.addEventListener("message", function (e) {
+        if (e.origin !== APP || !e.data || typeof e.data !== "object") return;
+        if (e.data.nhl === "adrese" && typeof e.data.p === "string" && DERIGA.test(e.data.p)) {
+          sp.set("no", "ikona"); sp.set("p", e.data.p);
+          try { history.replaceState(null, "", "?" + sp.toString()); } catch (er) {}
+        } else if (e.data.nhl === "skats" && typeof e.data.v === "string") {
+          skats(e.data.v);
+        }
+      });
+    } else {
+      // Pamācība: rāda tikai soļus šim telefonam; datorā – abus. Pogu "Install app" – tikai tad, ja pārlūks pats piedāvā uzstādīšanu.
+      var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua), poga = document.getElementById("instalet"), piedava = null;
+      if (ios) document.getElementById("android").hidden = true;
+      if (android) document.getElementById("ios").hidden = true;
+      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); piedava = e; poga.hidden = false; });
+      window.addEventListener("appinstalled", function () { poga.hidden = true; });
+      poga.addEventListener("click", function () { if (piedava) { piedava.prompt(); piedava = null; poga.hidden = true; } });
+    }
+  </script>
+</body>
+</html>
